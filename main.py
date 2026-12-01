@@ -3,6 +3,8 @@ import random
 
 import pandas as pd
 
+import algorithms
+
 
 ##Dal grafo orientato, costruisco un grafo semplice non orientato, eliminando i self-loop e aggiungendo i collegamenti bidirezionali.
 def build_adjacency_list():
@@ -86,13 +88,43 @@ def select_cost_function(adjacency_list):
         for node in adjacency_list:
             costs[node] = len(adjacency_list[node]) // 2
 
-   
-        
-    
+    return costs
+
+
+# Selezione della strategia di selezione del seed set e calcolo del seed set in base alla strategia selezionata.
+def calculate_seed_set(adjacency_list, costs, k):
+    print("Scelta della strategia di selezione del seed set:")
+    print("1. Algoritmo Greedy")
+    print("2. WTSS (Weighted Target Set Selection)")
+    print("3. Algoritmo Da Implementare")
+
+    input_strategy = input("Inserisci il numero corrispondente alla strategia desiderata")  
+    if input_strategy not in ["1", "2", "3"]:
+        print("Input non valido. Verrà selezionata la prima strategia.")
+        input_strategy = "1"
+    elif input_strategy == "1":
+        seedSet = algorithms.greedy_algorithm(adjacency_list, costs, k)
+    elif input_strategy == "2":
+        seedSet = algorithms.wtss_algorithm(adjacency_list, costs, k)
+    elif input_strategy == "3":
+        seedSet = algorithms.custom_algorithm(adjacency_list, costs, k)
+    return seedSet
+
 def main():
+
     adjacency_list = build_adjacency_list()
+
+    #CUT FOR TESTING PURPOSES: Limit the adjacency list to the first 1000 nodes for testing purposes.
+    adjacency_list = dict(list(adjacency_list.items())[:1000])
+    for node in adjacency_list:
+        adjacency_list[node] &= adjacency_list.keys()
+
+
     k = select_budget(adjacency_list)
     costs = select_cost_function(adjacency_list)
+
+    seedSet = calculate_seed_set(adjacency_list, costs, k)
+    print("Seed set selezionato:", seedSet)
 
 if __name__ == "__main__":
     main()
