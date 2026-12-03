@@ -10,3 +10,10 @@ Si sceglie la funzione di costo fra due euristiche: valore rand e grado/2
 
 STEP 3: 
 Calcolo del Seed Set Massimale 
+
+STEP 4:
+Calcolo della Influence 
+
+STEP 5 : 
+Stampa del grafo al variare di k
+

@@ -30,25 +30,30 @@ def greedy_algorithm(adjacency_list, costs, k):
     current_set = set()
     cost_so_far = 0
     analyzed_nodes = copy.deepcopy(adjacency_list)
+    value_current = greedy_function(adjacency_list, current_set)
 
     
     with tqdm.tqdm(total=k, desc="Greedy Algorithm") as pbar:
-        while cost_so_far < k or len(analyzed_nodes) > 0:
+        #Finché il costo totale non supera il budget k o ci sono ancora nodi da analizzare.
+        while cost_so_far < k and len(analyzed_nodes) > 0:
             best_node = None
-            value = -1
+            best_value = -1
 
             for node in analyzed_nodes:
                 test_set = current_set.union({node})
-                increment = greedy_function(adjacency_list, test_set) - greedy_function(adjacency_list, current_set)
+                value_test = greedy_function(adjacency_list, test_set)
+                increment = value_test - value_current
 
-                if value < increment/costs[node]:
+                #Trova il nodo che massimizza l'incremento della funzione obiettivo per unità di costo
+                if best_value < increment/costs[node]:
                     best_node = node
-                    value = increment/costs[node]
+                    best_value = increment/costs[node]
 
             prev_set = current_set.copy()
             current_set.add(best_node)
             cost_so_far += costs[best_node]
             analyzed_nodes.pop(best_node)
+            value_current = best_value
             pbar.update(costs[best_node])
 
         return prev_set
@@ -58,33 +63,82 @@ def wtss_algorithm(adjacency_list, costs, k):
 def custom_algorithm(adjacency_list, costs, k):
     pass
 
+
+
 def majority_cascade(adjacency_list, seed_set):
+    active_nodes = len(set(seed_set))
+    active_neighbors = {node: 0 for node in adjacency_list}
     new_active_nodes = set()
-    activated_nodes = set(seed_set)
-    remaining_nodes = set(adjacency_list.keys()) - activated_nodes
+    remaining_nodes = set(adjacency_list.keys()) - set(seed_set)
+    
+    #Aumenta il conteggio dei vicini attivi per ogni nodo
+    for node in seed_set:
+        for neighbor in adjacency_list[node]:
+            active_neighbors[neighbor] += 1
 
     with tqdm.tqdm(total=len(adjacency_list), desc="Majority Cascade") as pbar:
 
-        pbar.update(len(activated_nodes))
-
-        while True:
-            new_active_nodes.clear()
-
+        while remaining_nodes:
+            new_active_nodes.clear() 
+            
             for node in remaining_nodes:
-                neighbors = adjacency_list[node]
-
-                active_neighbors = len([n for n in neighbors if n in activated_nodes])
-                threshold = (len(neighbors) + 1) // 2
-
-                if active_neighbors >= threshold:
+                threshold = (len(adjacency_list[node]) + 1) // 2
+                if active_neighbors[node] >= threshold:
                     new_active_nodes.add(node)
 
             if not new_active_nodes:
                 break
 
-            activated_nodes.update(new_active_nodes)
+            #Aggiorna il numero di attivi per ogni nodo attivato
+            for node in new_active_nodes:
+                for neighbor in adjacency_list[node]:
+                        active_neighbors[neighbor] += 1
+
+            active_nodes += len(new_active_nodes)
+            pbar.update(len(new_active_nodes))
             remaining_nodes -= new_active_nodes
 
-            pbar.update(len(new_active_nodes))
+    return active_nodes
 
-    return len(activated_nodes)
+import random
+
+def remove_random_edges(adjacency_list):
+    modified_list = copy.deepcopy(adjacency_list)
+    total_edges  = 0
+
+    for node in modified_list:
+        for _ in modified_list[node]:
+            total_edges +=1
+
+    total_edges /= 2
+    print(f"total edges {total_edges} ")
+    min_edge_to_remove = int(total_edges /100 )
+    max_edge_to_remove = int(total_edges / 10 )
+
+    #Rimuove tra l'1% e il 10% di archi
+    x = random.randint(min_edge_to_remove, max_edge_to_remove)
+
+    #Selezioni i nodi con vicini
+    available_nodes = [
+            node for node in modified_list
+            if modified_list[node]
+        ]
+
+    #Seleziona x nodi dalla list
+    selected_nodes = random.sample(available_nodes, x)
+   
+    for node in selected_nodes:
+
+        #Se ho rimosso l'unico arco di un nodo selezionato, lo cambio con uno rand
+        if not modified_list[node]:
+            node = random.choice(available_nodes)
+
+        # Seleziona un vicino casuale
+        neighbor = random.choice(list(modified_list[node]))
+
+        # Rimuove l'arco in entrambe le direzioni
+        modified_list[node].remove(neighbor)
+        modified_list[neighbor].remove(node)
+
+
+    return x,modified_list
