@@ -1,5 +1,6 @@
 import copy
-
+import sys
+    
 import tqdm
 
 
@@ -55,8 +56,10 @@ def greedy_algorithm(adjacency_list, costs, k):
             analyzed_nodes.pop(best_node)
             value_current = best_value
             pbar.update(costs[best_node])
-
-        return prev_set
+            
+    pbar.clear
+    sys.stdout.flush()
+    return prev_set
 
 def wtss_algorithm(adjacency_list, costs, k):
     pass
@@ -102,20 +105,24 @@ def majority_cascade(adjacency_list, seed_set):
 
 import random
 
+def get_total_edges(adjacency_list):
+    total_edges = 0
+    for node in adjacency_list:
+        for _ in adjacency_list[node]:
+            total_edges +=1
+    return total_edges/2
+
+    
+
 def remove_random_edges(adjacency_list):
     modified_list = copy.deepcopy(adjacency_list)
-    total_edges  = 0
-
-    for node in modified_list:
-        for _ in modified_list[node]:
-            total_edges +=1
-
-    total_edges /= 2
+    total_edges  = get_total_edges(adjacency_list)
     print(f"total edges {total_edges} ")
-    min_edge_to_remove = int(total_edges /100 )
-    max_edge_to_remove = int(total_edges / 10 )
+    
+    min_edge_to_remove = int(total_edges / 20 )
+    max_edge_to_remove = int(total_edges / 5 )
 
-    #Rimuove tra l'1% e il 10% di archi
+    #Rimuove tra l'5% e il 20% di archi
     x = random.randint(min_edge_to_remove, max_edge_to_remove)
 
     #Selezioni i nodi con vicini
@@ -139,6 +146,52 @@ def remove_random_edges(adjacency_list):
         # Rimuove l'arco in entrambe le direzioni
         modified_list[node].remove(neighbor)
         modified_list[neighbor].remove(node)
+
+
+    return x,modified_list
+
+
+
+#Il seed set è ricalcolato ogni volta che cambia il budget, 
+#I vertici rimossi non devono essere del seed set quindi la funzione è chiamata ogni volta
+#Per testing vogliamo calcolare una volta sola il numero di nodi da rimuovere
+x = None
+
+def get_vertexes_to_remove(min_nodes_to_remove,max_nodes_to_remove):
+    global x
+
+    if x is None:
+        x = random.randint(min_nodes_to_remove, max_nodes_to_remove)
+
+    return x
+
+
+def remove_random_vertex(adjacency_list,seed_set):
+    modified_list = copy.deepcopy(adjacency_list)
+    total_vertex = len(adjacency_list.keys())
+
+    print(f"total edges {total_vertex} ")
+
+    min_nodes_to_remove = int(total_vertex /100 )
+    max_nodes_to_remove = int(total_vertex / 10 )
+
+    #Rimuove tra l'1% e il 10% di nodi con vicini
+    x = get_vertexes_to_remove(min_nodes_to_remove,max_nodes_to_remove)
+    
+
+    for _ in range(x):
+        selected_node = random.choice(list(modified_list.keys()))    
+
+        #Ricalcola se è nel seed set
+        while selected_node in seed_set:
+            selected_node = random.choice(list(modified_list.keys()))    
+
+
+        for node in modified_list[selected_node]:
+            modified_list[node].remove(selected_node)
+        
+        modified_list.pop(selected_node)
+    
 
 
     return x,modified_list

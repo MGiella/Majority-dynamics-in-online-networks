@@ -50,7 +50,7 @@ def build_adjacency_list():
     
     
     # LIMITAZIONE PER TESTING
-    selected_nodes = set(list(adjacency_list.keys())[:3000])
+    selected_nodes = set(list(adjacency_list.keys())[:1000])
 
     adjacency_list = {
         node: adjacency_list[node] & selected_nodes
@@ -109,12 +109,13 @@ def select_cost_function(adjacency_list, input_cost_function=None):
 
 # Selezione della strategia di selezione del seed set e calcolo del seed set in base alla strategia selezionata.
 def calculate_seed_set(adjacency_list, costs, k, algorithm_strategy=None):
-    print("Scelta della strategia di selezione del seed set:")
-    print("1. Algoritmo Greedy")
-    print("2. WTSS (Weighted Target Set Selection)")
-    print("3. Algoritmo Da Implementare")
+ 
 
     if algorithm_strategy is None:
+        print("Scelta della strategia di selezione del seed set:")
+        print("1. Algoritmo Greedy")
+        print("2. WTSS (Weighted Target Set Selection)")
+        print("3. Algoritmo Da Implementare")
         algorithm_strategy = int(input("Inserisci il numero corrispondente alla strategia desiderata"))  
 
         
@@ -130,8 +131,9 @@ def calculate_seed_set(adjacency_list, costs, k, algorithm_strategy=None):
     return seedSet
 
 def print_graph(algorithm_strategy, cost_function, adjacency_list,
-                activated_nodes_for_budget, removed_edges,
-                activated_nodes_for_budget_edge):
+                activated_nodes_for_budget, 
+                removed_edges,activated_nodes_for_budget_edge,
+                removed_vertex, activated_nodes_for_budget_vertex):
 
     if algorithm_strategy == 1:
         algorithm_name = "Greedy"
@@ -150,6 +152,8 @@ def print_graph(algorithm_strategy, cost_function, adjacency_list,
     budgets = list(activated_nodes_for_budget.keys())
     active_nodes = list(activated_nodes_for_budget.values())
     active_nodes_edge = list(activated_nodes_for_budget_edge.values())
+    active_nodes_vertex = list(activated_nodes_for_budget_vertex.values())
+    total_edges = algorithms.get_total_edges(adjacency_list)
     
     plt.figure()
 
@@ -171,11 +175,22 @@ def print_graph(algorithm_strategy, cost_function, adjacency_list,
         label="Grafo con archi rimossi"
     )
 
+    # Grafo con nodi rimossi
+    plt.plot(
+            budgets,
+            active_nodes_vertex,
+            marker='X',
+            linestyle="--",
+            label="Grafo con nodi rimossi"
+        )
+    
+
     plt.xlabel("Budget k")
     plt.ylabel("Numero di nodi attivati")
     plt.title(
         f"{algorithm_name} - {cost_function_name}\n"
-        f"Archi rimossi: {removed_edges}"
+        f"Archi rimossi: {removed_edges} ({removed_edges / total_edges * 100:.2f}%) "
+        f"Nodi rimossi: {removed_vertex} ({removed_vertex / total_nodes * 100:.2f}%)"
     )
 
     plt.ylim(0, total_nodes)
@@ -188,6 +203,7 @@ def print_graph(algorithm_strategy, cost_function, adjacency_list,
     )
 
     plt.close()
+
 def main(cost_function=None, algorithm_strategy=None):
 
     adjacency_list = build_adjacency_list()
@@ -195,34 +211,34 @@ def main(cost_function=None, algorithm_strategy=None):
 
     activated_nodes_for_budget_edge={}
     removed_edges,modified_graph_edges = algorithms.remove_random_edges(adjacency_list)
-
     activated_nodes_for_budget_vertex={}
-
-    #CUT FOR TESTING PURPOSES: Limit the adjacency list to the first 1000 nodes for testing purposes.
-    adjacency_list = dict(list(adjacency_list.items()))
-    for node in adjacency_list:
-        adjacency_list[node] &= adjacency_list.keys()
-
+   
     for budget_strategy in [1, 2, 3]:
         budget = select_budget(adjacency_list, budget_strategy)
         costs = select_cost_function(adjacency_list,cost_function)
         seedSet = calculate_seed_set(adjacency_list, costs, budget,algorithm_strategy)
+        print(f"SeedSet: {len(seedSet)} ")
+        print(f"Budget: {budget}")
 
         active_nodes = algorithms.majority_cascade(adjacency_list, seedSet)
         activated_nodes_for_budget[budget] = active_nodes
-
-        print(f"SeedSet: {len(seedSet)} ")
-        print(f"Budget: {budget}")
         print(f"Numero di nodi attivi dopo la cascata: {active_nodes}")    
 
         modified_activated_edges = algorithms.majority_cascade(modified_graph_edges, seedSet)
         activated_nodes_for_budget_edge[budget] = modified_activated_edges
         print(f"Numero di nodi attivi dopo la cascata per {removed_edges} archi rimossi: {modified_activated_edges}")    
 
+        removed_vertex,modified_graph_vertex = algorithms.remove_random_vertex(adjacency_list,seedSet)
+
+        modified_activated_vertex = algorithms.majority_cascade(modified_graph_vertex, seedSet)
+        activated_nodes_for_budget_vertex[budget] = modified_activated_vertex
+        print(f"Numero di nodi attivi dopo la cascata per {removed_vertex} nodi rimossi: {modified_activated_vertex}")    
+
 
     print_graph(algorithm_strategy, cost_function,
                 adjacency_list, activated_nodes_for_budget,
-                removed_edges,activated_nodes_for_budget_edge)
+                removed_edges,activated_nodes_for_budget_edge,
+                removed_vertex,activated_nodes_for_budget_vertex)
 
 if __name__ == "__main__":
     cost= int(sys.argv[1])  
