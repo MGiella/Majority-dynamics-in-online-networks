@@ -1,5 +1,7 @@
 import os
 import random
+import sys  
+import matplotlib.pyplot as plt
 
 import pandas as pd
 
@@ -47,7 +49,7 @@ def build_adjacency_list():
     return adjacency_list
 
 # Selezione del budget k in base al numero di nodi nel grafo.
-def select_budget(adjacency_list):
+def select_budget(adjacency_list, budget_strategy=None):
 
     nodes = len(adjacency_list.keys())
 
@@ -55,13 +57,14 @@ def select_budget(adjacency_list):
     k2 = nodes * 0.1 * 2   
     k3 = nodes * 0.1 * 1
 
-    input_k = input(f"Seleziona il budget k (1, 2 o 3):\n1. {int(k1)}\n2. {int(k2)}\n3. {int(k3)}\n")
-
-    if input_k == "1":
+    if budget_strategy is None:
+       budget_strategy= int(input(f"Seleziona il budget k (1, 2 o 3):\n1. {int(k1)}\n2. {int(k2)}\n3. {int(k3)}\n"))
+       
+    if budget_strategy == 1:
         return int(k1)
-    elif input_k == "2":
+    elif budget_strategy == 2:
         return int(k2)
-    elif input_k == "3":
+    elif budget_strategy == 3:
         return int(k3)
     else:
         print("Input non valido. Verrà selezionato il primo budget.")
@@ -69,22 +72,24 @@ def select_budget(adjacency_list):
 
 
 #Selezione della funzione di costo e calcolo dei costi per ogni nodo in base alla funzione selezionata.
-def select_cost_function(adjacency_list):
-    print("Seleziona la funzione di costo:")
-    print("1. Valore randomico da 1 a 10")
-    print("2. Grado del nodo diviso 2")
+def select_cost_function(adjacency_list, input_cost_function=None):
+    if input_cost_function is None:
+        print("Seleziona la funzione di costo:")
+        print("1. Valore randomico da 1 a 10")
+        print("2. Grado del nodo diviso 2")
 
-    input_cost_function = input("Inserisci il numero corrispondente alla funzione di costo desiderata (1 0 2): ")
+        input_cost_function = int(input("Inserisci il numero corrispondente alla funzione di costo desiderata (1 0 2): ")   )
+    
     costs = {}
 
-    if input_cost_function not in ["1", "2"]:
+    if input_cost_function not in [1, 2 ]:
         print("Input non valido. Verrà selezionata la prima funzione di costo.")
-        input_cost_function = "1"
+        input_cost_function = 1 
 
-    if input_cost_function == "1":
+    if input_cost_function == 1:
        for node in adjacency_list:
            costs[node] = random.randint(1, 10)
-    elif input_cost_function == "2":
+    elif input_cost_function == 2:
         for node in adjacency_list:
             costs[node] = len(adjacency_list[node]) // 2
 
@@ -92,39 +97,61 @@ def select_cost_function(adjacency_list):
 
 
 # Selezione della strategia di selezione del seed set e calcolo del seed set in base alla strategia selezionata.
-def calculate_seed_set(adjacency_list, costs, k):
+def calculate_seed_set(adjacency_list, costs, k, algorithm_strategy=None):
     print("Scelta della strategia di selezione del seed set:")
     print("1. Algoritmo Greedy")
     print("2. WTSS (Weighted Target Set Selection)")
     print("3. Algoritmo Da Implementare")
 
-    input_strategy = input("Inserisci il numero corrispondente alla strategia desiderata")  
-    if input_strategy not in ["1", "2", "3"]:
+    if algorithm_strategy is None:
+        algorithm_strategy = int(input("Inserisci il numero corrispondente alla strategia desiderata"))  
+
+        
+    if algorithm_strategy not in [1, 2, 3]:
         print("Input non valido. Verrà selezionata la prima strategia.")
-        input_strategy = "1"
-    elif input_strategy == "1":
+        algorithm_strategy = 1
+    elif algorithm_strategy == 1:
         seedSet = algorithms.greedy_algorithm(adjacency_list, costs, k)
-    elif input_strategy == "2":
+    elif algorithm_strategy == 2:
         seedSet = algorithms.wtss_algorithm(adjacency_list, costs, k)
-    elif input_strategy == "3":
+    elif algorithm_strategy == 3:
         seedSet = algorithms.custom_algorithm(adjacency_list, costs, k)
     return seedSet
 
-def main():
+def print_graph(adjacency_list, seed_set, active_nodes, budget):   
+   # Creazione del grafico
+
+    plt.plot([budget], [active_nodes], marker='o',linestyle="-")
+
+    plt.xlabel("Budget k")
+    plt.ylabel("Numero di nodi attivati")
+    plt.title("Majority Cascade - Influence Diffusion")
+
+    plt.grid(True)
+    plt.show()
+    plt.savefig(f"graph_budget_{budget}.png")
+
+
+
+def main(cost_function=None, algorithm_strategy=None):
 
     adjacency_list = build_adjacency_list()
 
     #CUT FOR TESTING PURPOSES: Limit the adjacency list to the first 1000 nodes for testing purposes.
-    adjacency_list = dict(list(adjacency_list.items())[:1000])
+    adjacency_list = dict(list(adjacency_list.items())[:10000])
     for node in adjacency_list:
         adjacency_list[node] &= adjacency_list.keys()
 
+    for budget_strategy in [1, 2, 3]:
+        budget = select_budget(adjacency_list, budget_strategy)
+        costs = select_cost_function(adjacency_list,cost_function)
+        seedSet = calculate_seed_set(adjacency_list, costs, budget,algorithm_strategy)
+        active_nodes = algorithms.majority_cascade(adjacency_list, seedSet)
+        print(f"Numero di nodi attivi dopo la cascata: {active_nodes}")    
 
-    k = select_budget(adjacency_list)
-    costs = select_cost_function(adjacency_list)
-
-    seedSet = calculate_seed_set(adjacency_list, costs, k)
-    print("Seed set selezionato:", seedSet)
+        print_graph(adjacency_list, seedSet, active_nodes, budget)
 
 if __name__ == "__main__":
-    main()
+    cost= int(sys.argv[1])
+    algorithm_strategy= int(sys.argv[2])
+    main(cost_function=cost, algorithm_strategy=algorithm_strategy)
