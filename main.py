@@ -10,16 +10,7 @@ import algorithms
 
 ##Dal grafo orientato, costruisco un grafo semplice non orientato, eliminando i self-loop e aggiungendo i collegamenti bidirezionali.
 def build_adjacency_list():
-
-    # Controllo se il file 'adjacency_list.pkl' esiste nella directory corrente.
-    # Se non esiste, creo la lista di adiacenza dal tsv e la salvo in un file pickle per usi futuri.
-    # Altrimenti, carico la lista di adiacenza dal file pickle.
-    if not os.path.exists('adjacency_list.pkl'):
-        print("Il file 'adjacency_list.pkl' non esiste nella directory corrente. Creazione della lista di adiacenza...")
-    else:
-        print("Caricamento della lista di adiacenza dal file 'adjacency_list.pkl'...")
-        adjacency_list = pd.read_pickle('adjacency_list.pkl')
-        
+       
     if not os.path.exists('soc-redditHyperlinks-body.tsv'):
         print("Il file 'soc-redditHyperlinks-body.tsv' non esiste nella directory corrente.")
         return {}
@@ -28,7 +19,6 @@ def build_adjacency_list():
 
     # Rimuoviamo eventuali righe con valori mancanti
     df = df.dropna(subset=['SOURCE_SUBREDDIT', 'TARGET_SUBREDDIT'])
-
 
     # Insieme di tutti i nodi (sia sorgenti che destinazioni)
     links = set(df['SOURCE_SUBREDDIT']) | set(df['TARGET_SUBREDDIT'])
@@ -44,18 +34,17 @@ def build_adjacency_list():
             adjacency_list[source].add(target)
             adjacency_list[target].add(source)
 
-    pd.to_pickle(adjacency_list, 'adjacency_list.pkl')
     print("Grado Medio del grafo:", sum(len(neighbors) for neighbors in adjacency_list.values()) / len(adjacency_list))
     
     
     
-    # LIMITAZIONE PER TESTING
-    selected_nodes = set(list(adjacency_list.keys())[:2000])
+    # # LIMITAZIONE PER TESTING
+    # selected_nodes = set(list(adjacency_list.keys())[:1000])
 
-    adjacency_list = {
-        node: adjacency_list[node] & selected_nodes
-        for node in selected_nodes
-    }
+    # adjacency_list = {
+    #     node: adjacency_list[node] & selected_nodes
+    #     for node in selected_nodes
+    # }
         
     return adjacency_list
 

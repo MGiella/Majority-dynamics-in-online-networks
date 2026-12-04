@@ -179,46 +179,32 @@ def get_total_edges(adjacency_list):
 
 def remove_random_edges(adjacency_list):
     modified_list = copy.deepcopy(adjacency_list)
-    total_edges  = get_total_edges(adjacency_list)
-    print(f"total edges {total_edges} ")
 
-    edge_to_remove = int(total_edges*removed_percentage)
+    total_edges = get_total_edges(adjacency_list)
+    print(f"total edges {total_edges}")
 
-    #Selezioni i nodi con vicini
-    available_nodes = [
-            node for node in modified_list
-            if modified_list[node]
-        ]
+    edge_to_remove = int(total_edges * removed_percentage)
 
+    # Costruisco la lista ordinata di nodi
+    node_order = {node: i for i, node in enumerate(adjacency_list)}
+    edges = []
 
-    #Seleziona x nodi dalla list
-    selected_nodes = random.sample(available_nodes, edge_to_remove)
-   
-    for node in selected_nodes:
-        # Seleziona un vicino casuale
-        neighbor = random.choice(list(modified_list[node]))
+    #Creo la lista di edge, indicando una sola volta gli archi
+    for node in adjacency_list:
+        for neighbor in adjacency_list[node]:
+            # se ho "a - b" e "b - a" metto nella lista solo il primo
+            if node_order[node] < node_order[neighbor]:
+                edges.append((node, neighbor))
 
-        # Rimuove l'arco in entrambe le direzioni
+    # Seleziono archi distinti casualmente
+    selected_edges = random.sample(edges, edge_to_remove)
+
+    # Rimuovo gli archi in entrambe le direzioni
+    for node, neighbor in selected_edges:
         modified_list[node].remove(neighbor)
         modified_list[neighbor].remove(node)
 
-
-        # Se la rimozione rende uno dei due nodi orfani lo levo dagli available
-        if not modified_list[node]:
-            available_nodes.remove(node)
-          
-
-        if neighbor in available_nodes and not modified_list[neighbor]:
-            available_nodes.remove(neighbor)
-            #Se un nodo rimane orfano ne seleziona un altro da available
-            if neighbor in selected_nodes:
-                    selected_nodes.remove(neighbor)
-                    selected_nodes.append(random.choice(available_nodes))
-        
-
-    return edge_to_remove,modified_list
-
-
+    return edge_to_remove, modified_list
 
 
 def remove_random_vertex(adjacency_list,seed_set):
