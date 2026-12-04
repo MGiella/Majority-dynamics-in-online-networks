@@ -62,8 +62,70 @@ def greedy_algorithm(adjacency_list, costs, k):
             
     return prev_set
 
-def wtss_algorithm(adjacency_list, costs, k):
-    pass
+def wtss_algorithm(adjacency_list, costs, budget):
+
+    S = set()
+    U = set(adjacency_list.keys())
+    cost_so_far=0
+
+    # Copia delle strutture del grafo, che verranno modificate
+    degree = {}
+    neighbors = {}
+    thresholds = {}
+
+    for node in adjacency_list:
+        neighbors[node] = set(adjacency_list[node])
+        degree[node] = len(adjacency_list[node])
+        thresholds[node] = (degree[node] + 1) // 2
+
+
+    with tqdm.tqdm(total=len(U), desc="WTSS Algorithm") as pbar:
+
+        while U:
+            selected_node = None
+            # CASE 1: esiste un nodo con soglia residua uguale a 0
+            # ovvero attivato solo dai suoi vicini
+            for node in U:
+                if thresholds[node] == 0:
+                    selected_node =  node
+                    #Sconta i suoi vicini
+                    for neighbour in neighbors[selected_node]:
+                        thresholds[neighbour] = max (0, thresholds[neighbour]-1)
+                    break
+                
+            if selected_node is None:
+                for node in U:
+                    #CASO 2: i vicini non bastano ad attivarlo quindi si paga il costo per metterlo nel seed set e farlo attivare
+                    if degree[node] < thresholds[node]:
+                        selected_node = node
+                        #Se può lo aggiunge altrimenti lo rimuove
+                        if not costs[selected_node] + cost_so_far > budget:
+                            cost_so_far += costs[selected_node]
+                            S.add(selected_node)
+                            for neighbour in neighbors[selected_node]:
+                                thresholds[neighbour] = max (0, thresholds[neighbour]-1)
+                        break
+
+            if selected_node is None:
+                #CASO 3: il nodo selezionato satà attivato più avanti quindi rimuove il nodo che massimizza 
+                # c(v) * k(v) / (δ(v) * (δ(v) + 1))
+                    selected_node = max(
+                        U,
+                        key=lambda node:
+                            costs[node] * thresholds[node]
+                            / (degree[node]+1 * (degree[node] + 2))
+                    )
+
+            #Update Neighbors
+            for neighbour in neighbors[selected_node]:
+                degree[neighbour] -= 1
+                neighbors[neighbour].remove(selected_node)
+
+            U.remove(selected_node)
+            pbar.update(1)
+
+    return S
+
 def custom_algorithm(adjacency_list, costs, k):
     pass
 

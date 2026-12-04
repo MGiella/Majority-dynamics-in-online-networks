@@ -104,11 +104,7 @@ def select_cost_function(adjacency_list, input_cost_function=None):
            costs[node] = random.randint(1, 10)
     elif input_cost_function == 2:
         for node in adjacency_list:
-            # se non ha vicini ha costo molto vicino a 0 (per evitare x/0 per il calcolo del seed set)
-            if len(adjacency_list[node]) == 0:
-                costs[node] =  1e-10
-            else:
-                costs[node] = len(adjacency_list[node]) / 2
+            costs[node] = (len(adjacency_list[node])+1) / 2
 
     return costs
 
