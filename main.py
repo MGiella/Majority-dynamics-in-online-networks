@@ -50,7 +50,7 @@ def build_adjacency_list():
     
     
     # LIMITAZIONE PER TESTING
-    selected_nodes = set(list(adjacency_list.keys())[:1000])
+    selected_nodes = set(list(adjacency_list.keys())[:2000])
 
     adjacency_list = {
         node: adjacency_list[node] & selected_nodes
@@ -60,13 +60,15 @@ def build_adjacency_list():
     return adjacency_list
 
 # Selezione del budget k in base al numero di nodi nel grafo.
-def select_budget(adjacency_list, budget_strategy=None):
+def select_budget(adjacency_list, costs, budget_strategy=None):
 
+    total_cost = sum(costs.values())
+    print(total_cost)
     nodes = len(adjacency_list.keys())
 
-    k1 = nodes * 0.1 * 3
-    k2 = nodes * 0.1 * 2   
-    k3 = nodes * 0.1 * 1
+    k1 = total_cost * 0.1 
+    k2 = total_cost * 0.15  
+    k3 = total_cost * 0.2 
 
     if budget_strategy is None:
        budget_strategy= int(input(f"Seleziona il budget k (1, 2 o 3):\n1. {int(k1)}\n2. {int(k2)}\n3. {int(k3)}\n"))
@@ -102,7 +104,11 @@ def select_cost_function(adjacency_list, input_cost_function=None):
            costs[node] = random.randint(1, 10)
     elif input_cost_function == 2:
         for node in adjacency_list:
-            costs[node] = len(adjacency_list[node]) // 2
+            # se non ha vicini ha costo molto vicino a 0 (per evitare x/0 per il calcolo del seed set)
+            if len(adjacency_list[node]) == 0:
+                costs[node] =  1e-10
+            else:
+                costs[node] = len(adjacency_list[node]) / 2
 
     return costs
 
@@ -189,8 +195,8 @@ def print_graph(algorithm_strategy, cost_function, adjacency_list,
     plt.ylabel("Numero di nodi attivati")
     plt.title(
         f"{algorithm_name} - {cost_function_name}\n"
-        f"Archi rimossi: {removed_edges} ({removed_edges / total_edges * 100:.2f}%) "
-        f"Nodi rimossi: {removed_vertex} ({removed_vertex / total_nodes * 100:.2f}%)"
+        f"Archi rimossi: {removed_edges} / {total_edges}"
+        f"Nodi rimossi: {removed_vertex} / {total_nodes}"
     )
 
     plt.ylim(0, total_nodes)
@@ -214,8 +220,9 @@ def main(cost_function=None, algorithm_strategy=None):
     activated_nodes_for_budget_vertex={}
    
     for budget_strategy in [1, 2, 3]:
-        budget = select_budget(adjacency_list, budget_strategy)
         costs = select_cost_function(adjacency_list,cost_function)
+        budget = select_budget(adjacency_list,costs, budget_strategy)
+       
         seedSet = calculate_seed_set(adjacency_list, costs, budget,algorithm_strategy)
         print(f"SeedSet: {len(seedSet)} ")
         print(f"Budget: {budget}")
