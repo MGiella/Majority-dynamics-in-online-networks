@@ -79,7 +79,7 @@ def wtss_algorithm(adjacency_list, costs, budget):
         thresholds[node] = (degree[node] + 1) // 2
 
 
-    with tqdm.tqdm(total=len(U), desc="WTSS Algorithm") as pbar:
+    with tqdm.tqdm(total=budget, desc="WTSS Algorithm") as pbar:
 
         while U:
             selected_node = None
@@ -102,6 +102,7 @@ def wtss_algorithm(adjacency_list, costs, budget):
                         if not costs[selected_node] + cost_so_far > budget:
                             cost_so_far += costs[selected_node]
                             S.add(selected_node)
+                            pbar.update(costs[selected_node])
                             for neighbour in neighbors[selected_node]:
                                 thresholds[neighbour] = max (0, thresholds[neighbour]-1)
                         break
@@ -122,12 +123,96 @@ def wtss_algorithm(adjacency_list, costs, budget):
                 neighbors[neighbour].remove(selected_node)
 
             U.remove(selected_node)
-            pbar.update(1)
+
 
     return S
 
-def custom_algorithm(adjacency_list, costs, k):
-    pass
+
+import networkx as nx
+
+
+#Individua le comunità calcolando la modularità e gli associa i nodi
+def detect_communities(adjacency_list):
+    G = nx.Graph()
+
+    G.add_nodes_from(adjacency_list.keys())
+
+
+    communities = nx.community.louvain_communities(G, seed=1)
+
+    community_of = {}
+
+    for i, community in enumerate(communities):
+        for node in community:
+            community_of[node] = i
+
+    return community_of
+
+def custom_algorithm(adjacency_list, costs, budget):
+
+    #Ordina per costo decrescente
+    sorted_cost = dict(sorted(
+        costs.items(),
+        key=lambda item: len(adjacency_list[item[0]]) / item[1],
+        reverse=True
+    ))
+
+    modified_list = copy.deepcopy(adjacency_list)
+
+    S = set()
+    cost_so_far = 0
+
+    with tqdm.tqdm(total=budget, desc="Custom Algorithm") as pbar:
+
+        while sorted_cost and cost_so_far < budget:
+
+            community_of = detect_communities(modified_list)
+
+            #Controlla tutti i nodi ogni volta, ne aggiunge uno per community
+            selected_communities = set()
+            selected_nodes = []
+
+            for node in sorted_cost:
+
+                community = community_of[node]
+
+                #Ignora il nodo nella community già inserita nel Seed Set
+                if community in selected_communities:
+                    continue
+
+                #Ignora il nodo se è troppo costoso
+                if cost_so_far + costs[node] > budget:
+                    continue
+
+                #Aggiungiamo il nodo e la community
+                S.add(node)
+                selected_nodes.append(node)
+                selected_communities.add(community)
+
+                cost_so_far += costs[node]
+                pbar.update(costs[node])
+
+            # Rimuove i nodi selezionati
+            for node in selected_nodes:
+                del sorted_cost[node]
+                for neighbour in modified_list[node]:
+                    modified_list[neighbour].remove(node)
+                modified_list.pop(node)
+
+
+            # Se non è stato selezionato nessun nodo, termina
+            if not selected_nodes:
+                break
+
+            
+            #Ricalcola l'ordinamneto
+            sorted_cost = dict(sorted(
+                sorted_cost.items(),
+                key=lambda item: len(modified_list[item[0]]) / item[1],
+                reverse=True
+            ))
+
+    return S
 
 
 

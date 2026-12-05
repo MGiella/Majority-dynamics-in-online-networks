@@ -7,6 +7,41 @@ import pandas as pd
 
 import algorithms
 
+import matplotlib.pyplot as plt
+from collections import Counter
+
+def plot_network(adjacency_list):
+
+    # Calcolo il grado di ogni nodo
+    degrees = [len(neighbors) for neighbors in adjacency_list.values()]
+
+    # Conteggio quanti nodi hanno ciascun grado
+    degree_count = Counter(degrees)
+
+    x = sorted(degree_count.keys())
+    y = [degree_count[d] for d in x]
+
+    # Statistiche
+    num_nodes = len(adjacency_list)
+    avg_degree = sum(degrees) / num_nodes
+    max_degree = max(degrees)
+
+    plt.figure(figsize=(10, 6))
+
+    plt.bar(x, y, width=1)
+    plt.yscale("log")
+  
+
+    plt.xlabel("Grado del nodo")
+    plt.ylabel("Numero di nodi")
+    plt.title(
+        f"Distribuzione dei gradi\n"
+        f"Nodi: {num_nodes} | Grado medio: {avg_degree:.2f} | Grado massimo: {max_degree}"
+    )
+
+    plt.grid(axis="y", alpha=0.3)
+    plt.tight_layout()
+    plt.savefig("Network.png")
 
 ##Dal grafo orientato, costruisco un grafo semplice non orientato, eliminando i self-loop e aggiungendo i collegamenti bidirezionali.
 def build_adjacency_list():
@@ -38,14 +73,15 @@ def build_adjacency_list():
     
     
     
-    # # LIMITAZIONE PER TESTING
-    # selected_nodes = set(list(adjacency_list.keys())[:1000])
+    # LIMITAZIONE PER TESTING
+    selected_nodes = set(list(adjacency_list.keys())[:5000])
 
-    # adjacency_list = {
-    #     node: adjacency_list[node] & selected_nodes
-    #     for node in selected_nodes
-    # }
-        
+    adjacency_list = {
+        node: adjacency_list[node] & selected_nodes
+        for node in selected_nodes
+    }
+    
+    plot_network(adjacency_list)
     return adjacency_list
 
 # Selezione del budget k in base al numero di nodi nel grafo.
@@ -180,7 +216,7 @@ def print_graph(algorithm_strategy, cost_function, adjacency_list,
     plt.ylabel("Numero di nodi attivati")
     plt.title(
         f"{algorithm_name} - {cost_function_name}\n"
-        f"Archi rimossi: {removed_edges} / {total_edges}"
+        f"Archi rimossi: {removed_edges} / {total_edges} "
         f"Nodi rimossi: {removed_vertex} / {total_nodes}"
     )
 
