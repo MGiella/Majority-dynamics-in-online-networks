@@ -6,61 +6,78 @@ import tqdm
 
 removed_percentage = 0.1
 
-# Funzione obiettivo per l'algoritmo greedy. Calcola il valore della funzione obiettivo per un dato seed set.
-def greedy_function(adjacency_list, seed_set):
-
-    value = 0
-    for node in seed_set:
-        active_neighbors = 0
-        neighbors = adjacency_list[node]
-        degree = len(neighbors)
-
-        for neighbor in neighbors:
-            if neighbor in seed_set:
-                active_neighbors += 1
-
-        threshold = (degree + 1) // 2
-        value += min(active_neighbors, threshold)
-
-              
-    return value
-
-#Implementazione dell'algoritmo greedy per la selezione del seed set. 
-# Ad ogni iterazione, seleziona il nodo che massimizza l'incremento della funzione obiettivo per unità di costo, 
-# fino a raggiungere il budget k.
 def greedy_algorithm(adjacency_list, costs, k):
-    prev_set = set()
-    current_set = set()
-    cost_so_far = 0
-    analyzed_nodes = copy.deepcopy(adjacency_list)
-    value_current = greedy_function(adjacency_list, current_set)
 
+    current_set = set()
+    prev_set = set()
+    cost_so_far = 0
+    value_current = 0
+
+    # Numero di vicini selezionati per ogni nodo
+    active_neighbors = {}
+
+    # Soglia di ogni nodo
+    thresholds = {
+        node: (len(neighbors) + 1) // 2
+        for node, neighbors in adjacency_list.items()
+    }
+
+    analyzed_nodes = dict.fromkeys(adjacency_list)
 
     with tqdm.tqdm(total=k, desc="Greedy Algorithm") as pbar:
-        #Finché il costo totale non supera il budget k o ci sono ancora nodi da analizzare.
-        while cost_so_far < k and len(analyzed_nodes) > 0:
+
+        while cost_so_far < k and analyzed_nodes:
+
             best_node = None
             best_ratio = -1
-            for node in analyzed_nodes:
-                test_set = current_set.union({node})
-                value_test = greedy_function(adjacency_list, test_set)
-                increment = value_test - value_current
-                ratio = increment/costs[node]
 
-                #Trova il nodo che massimizza l'incremento della funzione obiettivo per unità di costo
+            for node in analyzed_nodes:
+
+                neighbors = adjacency_list[node]
+                threshold = thresholds[node]
+
+                # Contributo del nodo candidato
+                active = sum(neighbor in current_set for neighbor in neighbors)
+
+                #F1
+                increment = min(active, threshold)
+
+                # Aumenta il Contributo dei vicini del nodo scelto, già selezionati
+                for neighbor in neighbors:
+                    if neighbor in current_set:
+                        if active_neighbors[neighbor] < thresholds[neighbor]:
+                            increment += 1
+
+                ratio = increment / costs[node]
+
                 if best_ratio < ratio:
                     best_node = node
                     best_ratio = ratio
-                    best_value = value_test
+                    best_increment = increment
 
             prev_set = current_set.copy()
+
+            # Aggiorna i vicini nel seed set, aggiornandoli con la sua presenza come nuovo nodo attivo
+            for neighbor in adjacency_list[best_node]:
+                if neighbor in current_set:
+                    active_neighbors[neighbor] += 1
+
+            # Registra il numero di vicini già selezionati
+            active_neighbors[best_node] = sum(
+                neighbor in current_set
+                for neighbor in adjacency_list[best_node]
+            )
+
             current_set.add(best_node)
             cost_so_far += costs[best_node]
             analyzed_nodes.pop(best_node)
-            value_current = best_value
+
+            value_current += best_increment
+
             pbar.update(costs[best_node])
-            
+
     return prev_set
+
 
 def wtss_algorithm(adjacency_list, costs, budget):
 
@@ -113,8 +130,8 @@ def wtss_algorithm(adjacency_list, costs, budget):
                     selected_node = max(
                         U,
                         key=lambda node:
-                            costs[node] * thresholds[node]
-                            / (degree[node]+1 * (degree[node] + 2))
+                            (costs[node] * thresholds[node])
+                            / (degree[node]* degree[node])
                     )
 
             #Update Neighbors
@@ -233,7 +250,7 @@ def majority_cascade(adjacency_list, seed_set):
             new_active_nodes.clear() 
             
             for node in remaining_nodes:
-                threshold = (len(adjacency_list[node]) + 1) // 2
+                threshold = (len(adjacency_list[node])) // 2
                 if active_neighbors[node] >= threshold:
                     new_active_nodes.add(node)
 

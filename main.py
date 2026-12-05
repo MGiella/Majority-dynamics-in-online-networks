@@ -73,13 +73,13 @@ def build_adjacency_list():
     
     
     
-    # LIMITAZIONE PER TESTING
-    selected_nodes = set(list(adjacency_list.keys())[:5000])
+    # # LIMITAZIONE PER TESTING
+    # selected_nodes = set(list(adjacency_list.keys())[:5000])
 
-    adjacency_list = {
-        node: adjacency_list[node] & selected_nodes
-        for node in selected_nodes
-    }
+    # adjacency_list = {
+    #     node: adjacency_list[node] & selected_nodes
+    #     for node in selected_nodes
+    # }
     
     plot_network(adjacency_list)
     return adjacency_list
