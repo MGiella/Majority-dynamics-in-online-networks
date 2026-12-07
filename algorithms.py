@@ -2,6 +2,7 @@ import copy
 import sys
     
 import tqdm
+import math
 
 
 removed_percentage = 0.1
@@ -11,10 +12,9 @@ def greedy_algorithm(adjacency_list, costs, k):
     current_set = set()
     prev_set = set()
     cost_so_far = 0
-    value_current = 0
 
     # Numero di vicini selezionati per ogni nodo
-    active_neighbors = {}
+    active_neighbors = dict.fromkeys(adjacency_list, 0)
 
     # Soglia di ogni nodo
     thresholds = {
@@ -22,57 +22,45 @@ def greedy_algorithm(adjacency_list, costs, k):
         for node, neighbors in adjacency_list.items()
     }
 
-    analyzed_nodes = dict.fromkeys(adjacency_list)
+    remaining = set(adjacency_list)
 
     with tqdm.tqdm(total=k, desc="Greedy Algorithm") as pbar:
 
-        while cost_so_far < k and analyzed_nodes:
+        while cost_so_far < k and remaining:
 
             best_node = None
             best_ratio = -1
 
-            for node in analyzed_nodes:
+            for node in remaining:
 
-                neighbors = adjacency_list[node]
-                threshold = thresholds[node]
+                # Calcolo del guadagno marginale di f1
+                increment = 0
 
-                # Contributo del nodo candidato
-                active = sum(neighbor in current_set for neighbor in neighbors)
-
-                #F1
-                increment = min(active, threshold)
-
-                # Aumenta il Contributo dei vicini del nodo scelto, già selezionati
-                for neighbor in neighbors:
-                    if neighbor in current_set:
-                        if active_neighbors[neighbor] < thresholds[neighbor]:
-                            increment += 1
+                #Se il nodo candidato si attiva, incrementa il numero di vicini attivi per i suoi vicini che non hanno ancora raggiunto la soglia
+                for neighbor in adjacency_list[node]:
+                    if active_neighbors[neighbor] < thresholds[neighbor]:
+                        increment += 1
 
                 ratio = increment / costs[node]
 
-                if best_ratio < ratio:
+                if ratio > best_ratio:
                     best_node = node
                     best_ratio = ratio
                     best_increment = increment
 
+            # Salvo l'insieme precedente
             prev_set = current_set.copy()
 
-            # Aggiorna i vicini nel seed set, aggiornandoli con la sua presenza come nuovo nodo attivo
+            # Confermo l'incremento dato dal best node aggiornando il numero di vicini attivi per i suoi vicini
             for neighbor in adjacency_list[best_node]:
-                if neighbor in current_set:
-                    active_neighbors[neighbor] += 1
+                active_neighbors[neighbor] += 1
 
-            # Registra il numero di vicini già selezionati
-            active_neighbors[best_node] = sum(
-                neighbor in current_set
-                for neighbor in adjacency_list[best_node]
-            )
-
+            # Aggiungo il nodo al seed set
             current_set.add(best_node)
-            cost_so_far += costs[best_node]
-            analyzed_nodes.pop(best_node)
 
-            value_current += best_increment
+            cost_so_far += costs[best_node]
+
+            remaining.remove(best_node)
 
             pbar.update(costs[best_node])
 
@@ -130,8 +118,7 @@ def wtss_algorithm(adjacency_list, costs, budget):
                     selected_node = max(
                         U,
                         key=lambda node:
-                            (costs[node] * thresholds[node])
-                            / (degree[node]* degree[node])
+                            (costs[node] * thresholds[node]) / (degree[node] * (degree[node] + 1))
                     )
 
             #Update Neighbors
@@ -154,16 +141,23 @@ def detect_communities(adjacency_list):
 
     G.add_nodes_from(adjacency_list.keys())
 
+    G.add_edges_from(
+        (u, v) for u, nbrs in adjacency_list.items() for v in nbrs
+    )
 
     communities = nx.community.louvain_communities(G, seed=1)
 
     community_of = {}
+    community_sizes = {}
 
     for i, community in enumerate(communities):
+        community_sizes[i] = len(community)
+
         for node in community:
             community_of[node] = i
 
-    return community_of
+    return community_of, community_sizes
+
 
 def custom_algorithm(adjacency_list, costs, budget):
 
@@ -183,18 +177,19 @@ def custom_algorithm(adjacency_list, costs, budget):
 
         while sorted_cost and cost_so_far < budget:
 
-            community_of = detect_communities(modified_list)
+            community_of, community_sizes = detect_communities(modified_list)
 
             #Controlla tutti i nodi ogni volta, ne aggiunge uno per community
             selected_communities = set()
             selected_nodes = []
+            count_inserted_nodes_from_community = {i: 0 for i in range(len(community_sizes))}
 
             for node in sorted_cost:
 
                 community = community_of[node]
 
-                #Ignora il nodo nella community già inserita nel Seed Set
-                if community in selected_communities:
+                #Inserisce al massimo log10(n) nodi per community, per evitare di saturare una sola community
+                if count_inserted_nodes_from_community[community] >= math.log10(community_sizes[community]):
                     continue
 
                 #Ignora il nodo se è troppo costoso
@@ -205,7 +200,7 @@ def custom_algorithm(adjacency_list, costs, budget):
                 S.add(node)
                 selected_nodes.append(node)
                 selected_communities.add(community)
-
+                count_inserted_nodes_from_community[community] += 1
                 cost_so_far += costs[node]
                 pbar.update(costs[node])
 
@@ -250,7 +245,7 @@ def majority_cascade(adjacency_list, seed_set):
             new_active_nodes.clear() 
             
             for node in remaining_nodes:
-                threshold = (len(adjacency_list[node])) // 2
+                threshold = (len(adjacency_list[node]) + 1) // 2
                 if active_neighbors[node] >= threshold:
                     new_active_nodes.add(node)
 

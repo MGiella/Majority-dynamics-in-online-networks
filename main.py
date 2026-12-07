@@ -4,7 +4,6 @@ import sys
 import matplotlib.pyplot as plt
 
 import pandas as pd
-
 import algorithms
 
 import matplotlib.pyplot as plt
@@ -41,7 +40,7 @@ def plot_network(adjacency_list):
 
     plt.grid(axis="y", alpha=0.3)
     plt.tight_layout()
-    plt.savefig("Network.png")
+    plt.savefig("img/Network.png")
 
 ##Dal grafo orientato, costruisco un grafo semplice non orientato, eliminando i self-loop e aggiungendo i collegamenti bidirezionali.
 def build_adjacency_list():
@@ -74,7 +73,7 @@ def build_adjacency_list():
     
     
     # # LIMITAZIONE PER TESTING
-    # selected_nodes = set(list(adjacency_list.keys())[:5000])
+    # selected_nodes = set(list(adjacency_list.keys())[:10000])
 
     # adjacency_list = {
     #     node: adjacency_list[node] & selected_nodes
@@ -146,10 +145,12 @@ def calculate_seed_set(adjacency_list, costs, k, algorithm_strategy=None):
         algorithm_strategy = int(input("Inserisci il numero corrispondente alla strategia desiderata"))  
 
         
+    # Se l'input non è valido si ricade su Greedy. 
     if algorithm_strategy not in [1, 2, 3]:
         print("Input non valido. Verrà selezionata la prima strategia.")
         algorithm_strategy = 1
-    elif algorithm_strategy == 1:
+
+    if algorithm_strategy == 1:
         seedSet = algorithms.greedy_algorithm(adjacency_list, costs, k)
     elif algorithm_strategy == 2:
         seedSet = algorithms.wtss_algorithm(adjacency_list, costs, k)
@@ -226,12 +227,12 @@ def print_graph(algorithm_strategy, cost_function, adjacency_list,
     plt.grid(True)
 
     plt.savefig(
-        f"algorithm_{algorithm_name}_cost_{cost_function_name}.png"
+        f"img/algorithm_{algorithm_name}_cost_{cost_function_name}.png"
     )
 
     plt.close()
 
-def main(cost_function=None, algorithm_strategy=None):
+def cascade(cost_function=None, algorithm_strategy=None):
 
     adjacency_list = build_adjacency_list()
     activated_nodes_for_budget ={}
@@ -239,10 +240,11 @@ def main(cost_function=None, algorithm_strategy=None):
     activated_nodes_for_budget_edge={}
     removed_edges,modified_graph_edges = algorithms.remove_random_edges(adjacency_list)
     activated_nodes_for_budget_vertex={}
-   
+
+    costs = select_cost_function(adjacency_list, cost_function)
+
     for budget_strategy in [1, 2, 3]:
-        costs = select_cost_function(adjacency_list,cost_function)
-        budget = select_budget(adjacency_list,costs, budget_strategy)
+        budget = select_budget(adjacency_list, costs, budget_strategy)
        
         seedSet = calculate_seed_set(adjacency_list, costs, budget,algorithm_strategy)
         print(f"SeedSet: {len(seedSet)} ")
@@ -268,7 +270,64 @@ def main(cost_function=None, algorithm_strategy=None):
                 removed_edges,activated_nodes_for_budget_edge,
                 removed_vertex,activated_nodes_for_budget_vertex)
 
+    return adjacency_list,activated_nodes_for_budget
+def main():
+    for cost in range(1, 3):
+        activated_for_algs = {}
+
+        for alg in range(1, 4):
+            adjacency_list, activated_nodes_for_budget = cascade(
+                cost_function=cost,
+                algorithm_strategy=alg
+            )
+            activated_for_algs[alg] = activated_nodes_for_budget
+
+        if cost == 1:
+            cost_function_name = "Random Cost"
+        elif cost == 2:
+            cost_function_name = "Degree Cost"
+
+        total_nodes = len(adjacency_list)
+        #Budget (keys) uguali per ogni alg
+        budgets = list(activated_for_algs[1].keys())
+
+        plt.figure()
+
+        plt.plot(
+            budgets,
+            list(activated_for_algs[1].values()),
+            marker='o',
+            linestyle="-",
+            label="Algoritmo Greedy"
+        )
+
+        plt.plot(
+            budgets,
+            list(activated_for_algs[2].values()),
+            marker='s',
+            linestyle="--",
+            label="Algoritmo WTSS"
+        )
+
+        plt.plot(
+            budgets,
+            list(activated_for_algs[3].values()),
+            marker='X',
+            linestyle="--",
+            label="Algoritmo Custom"
+        )
+
+        plt.xlabel("Budget k")
+        plt.ylabel("Numero di nodi attivati")
+        plt.title(f"Comparazione algoritmi, {cost_function_name}")
+
+        plt.ylim(0, total_nodes)
+        plt.legend()
+        plt.grid(True)
+
+        plt.savefig(f"Comparazione algoritmi, img/{cost_function_name}.png")
+        plt.close()
+
+
 if __name__ == "__main__":
-    cost= int(sys.argv[1])  
-    algorithm_strategy= int(sys.argv[2])
-    main(cost_function=cost, algorithm_strategy=algorithm_strategy)
+    main()
