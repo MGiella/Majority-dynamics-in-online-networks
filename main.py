@@ -325,7 +325,7 @@ def main():
         plt.legend()
         plt.grid(True)
 
-        plt.savefig(f"Comparazione algoritmi, img/{cost_function_name}.png")
+        plt.savefig(f"img/Comparazione algoritmi,{cost_function_name}.png")
         plt.close()
 
 
