@@ -22,7 +22,8 @@ def greedy_algorithm(adjacency_list, costs, k):
         for node, neighbors in adjacency_list.items()
     }
 
-    remaining = set(adjacency_list)
+    #Esclude i nodi senza vicini, che non possono essere attivati
+    remaining = set(i for i in adjacency_list if adjacency_list[i])
 
     with tqdm.tqdm(total=k, desc="Greedy Algorithm") as pbar:
 
@@ -37,11 +38,13 @@ def greedy_algorithm(adjacency_list, costs, k):
                 increment = 0
 
                 #Se il nodo candidato si attiva, incrementa il numero di vicini attivi per i suoi vicini che non hanno ancora raggiunto la soglia
+    
                 for neighbor in adjacency_list[node]:
                     if active_neighbors[neighbor] < thresholds[neighbor]:
                         increment += 1
+                   
 
-                ratio = increment / costs[node]
+                ratio = increment / (costs[node])
 
                 if ratio > best_ratio:
                     best_node = node
@@ -161,9 +164,9 @@ def detect_communities(adjacency_list):
 
 def custom_algorithm(adjacency_list, costs, budget):
 
-    #Ordina per costo decrescente
+    # Ordina i nodi in base al rapporto tra il numero di vicini e il costo, in ordine decrescente, escludendo i nodi senza vicini
     sorted_cost = dict(sorted(
-        costs.items(),
+        ((n, costs[n]) for n in adjacency_list if adjacency_list[n]),
         key=lambda item: len(adjacency_list[item[0]]) / item[1],
         reverse=True
     ))
@@ -173,7 +176,7 @@ def custom_algorithm(adjacency_list, costs, budget):
     S = set()
     cost_so_far = 0
 
-    with tqdm.tqdm(total=budget, desc="Custom Algorithm") as pbar:
+    with tqdm.tqdm(total=budget, desc="CADS Algorithm") as pbar:
 
         while sorted_cost and cost_so_far < budget:
 
@@ -189,7 +192,7 @@ def custom_algorithm(adjacency_list, costs, budget):
                 community = community_of[node]
 
                 #Inserisce al massimo log10(n) nodi per community, per evitare di saturare una sola community
-                if count_inserted_nodes_from_community[community] >= math.log10(community_sizes[community]):
+                if count_inserted_nodes_from_community[community] > math.log10(community_sizes[community]):
                     continue
 
                 #Ignora il nodo se è troppo costoso
@@ -220,7 +223,7 @@ def custom_algorithm(adjacency_list, costs, budget):
             #Ricalcola l'ordinamneto
             sorted_cost = dict(sorted(
                 sorted_cost.items(),
-                key=lambda item: len(modified_list[item[0]]) / item[1],
+                key=lambda item: len(modified_list[item[0]]) / (item[1]),
                 reverse=True
             ))
 
@@ -234,6 +237,8 @@ def majority_cascade(adjacency_list, seed_set):
     new_active_nodes = set()
     remaining_nodes = set(adjacency_list.keys()) - set(seed_set)
     
+
+    
     #Aumenta il conteggio dei vicini attivi per ogni nodo
     for node in seed_set:
         for neighbor in adjacency_list[node]:
@@ -245,7 +250,7 @@ def majority_cascade(adjacency_list, seed_set):
             new_active_nodes.clear() 
             
             for node in remaining_nodes:
-                threshold = (len(adjacency_list[node]) + 1) // 2
+                threshold = (len(adjacency_list[node])) // 2
                 if active_neighbors[node] >= threshold:
                     new_active_nodes.add(node)
 
@@ -307,24 +312,23 @@ def remove_random_edges(adjacency_list):
 def remove_random_vertex(adjacency_list,seed_set):
     modified_list = copy.deepcopy(adjacency_list)
     total_vertex = len(adjacency_list.keys())
+    removable_vertex = [node for node in modified_list.keys() if node not in seed_set]
 
     print(f"total edges {total_vertex} ")
 
-    nodes_to_remove = int(total_vertex * 0.1)
+    nodes_to_remove = min(
+        int(total_vertex * 0.1),
+        len(removable_vertex)
+    )
 
     for _ in range(nodes_to_remove):
-        selected_node = random.choice(list(modified_list.keys()))    
-
-        #Ricalcola se è nel seed set
-        while selected_node in seed_set:
-            selected_node = random.choice(list(modified_list.keys()))    
-
+        selected_node = random.choice(removable_vertex)
 
         for node in modified_list[selected_node]:
             modified_list[node].remove(selected_node)
         
         modified_list.pop(selected_node)
-    
+        removable_vertex.remove(selected_node)
 
 
     return nodes_to_remove,modified_list

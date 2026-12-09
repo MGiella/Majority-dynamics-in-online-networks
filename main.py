@@ -84,28 +84,20 @@ def build_adjacency_list():
     return adjacency_list
 
 # Selezione del budget k in base al numero di nodi nel grafo.
-def select_budget(adjacency_list, costs, budget_strategy=None):
+def select_budget(adjacency_list, costs, budget_strategy=1):
 
     total_cost = sum(costs.values())
     print(total_cost)
     nodes = len(adjacency_list.keys())
 
-    k1 = total_cost * 0.1 
-    k2 = total_cost * 0.15  
-    k3 = total_cost * 0.2 
+
+    k = total_cost * (0.01 * budget_strategy)
+    
 
     if budget_strategy is None:
-       budget_strategy= int(input(f"Seleziona il budget k (1, 2 o 3):\n1. {int(k1)}\n2. {int(k2)}\n3. {int(k3)}\n"))
+       budget_strategy= int(input(f"Seleziona il budget k (k sarà moltiplicato per il 2,5% del costo totale della rete):\n"))
        
-    if budget_strategy == 1:
-        return int(k1)
-    elif budget_strategy == 2:
-        return int(k2)
-    elif budget_strategy == 3:
-        return int(k3)
-    else:
-        print("Input non valido. Verrà selezionato il primo budget.")
-        return int(k1)
+    return int(k)
 
 
 #Selezione della funzione di costo e calcolo dei costi per ogni nodo in base alla funzione selezionata.
@@ -128,7 +120,7 @@ def select_cost_function(adjacency_list, input_cost_function=None):
            costs[node] = random.randint(1, 10)
     elif input_cost_function == 2:
         for node in adjacency_list:
-            costs[node] = (len(adjacency_list[node])+1) / 2
+            costs[node] = len(adjacency_list[node]) / 2
 
     return costs
 
@@ -168,7 +160,7 @@ def print_graph(algorithm_strategy, cost_function, adjacency_list,
     elif algorithm_strategy == 2:
         algorithm_name = "WTSS"
     elif algorithm_strategy == 3:
-        algorithm_name = "Custom"
+        algorithm_name = "CADS"
 
     if cost_function == 1:
         cost_function_name = "Random Cost"
@@ -176,6 +168,8 @@ def print_graph(algorithm_strategy, cost_function, adjacency_list,
         cost_function_name = "Degree Cost"
 
     total_nodes = len(adjacency_list)
+    yaxis = len(adjacency_list) + 1000
+
 
     budgets = list(activated_nodes_for_budget.keys())
     active_nodes = list(activated_nodes_for_budget.values())
@@ -221,7 +215,7 @@ def print_graph(algorithm_strategy, cost_function, adjacency_list,
         f"Nodi rimossi: {removed_vertex} / {total_nodes}"
     )
 
-    plt.ylim(0, total_nodes)
+    plt.ylim(0, yaxis)
 
     plt.legend()
     plt.grid(True)
@@ -232,23 +226,25 @@ def print_graph(algorithm_strategy, cost_function, adjacency_list,
 
     plt.close()
 
-def cascade(cost_function=None, algorithm_strategy=None):
+def cascade(adjacency_list, cost_array, cost_function = None, algorithm_strategy=None):
 
-    adjacency_list = build_adjacency_list()
     activated_nodes_for_budget ={}
-
     activated_nodes_for_budget_edge={}
     removed_edges,modified_graph_edges = algorithms.remove_random_edges(adjacency_list)
     activated_nodes_for_budget_vertex={}
 
-    costs = select_cost_function(adjacency_list, cost_function)
-
-    for budget_strategy in [1, 2, 3]:
-        budget = select_budget(adjacency_list, costs, budget_strategy)
+    for budget_strategy in range(1, 11):
+        budget = select_budget(adjacency_list, cost_array, budget_strategy)
        
-        seedSet = calculate_seed_set(adjacency_list, costs, budget,algorithm_strategy)
-        print(f"SeedSet: {len(seedSet)} ")
-        print(f"Budget: {budget}")
+        seedSet = calculate_seed_set(adjacency_list, cost_array, budget,algorithm_strategy)
+       
+        actual_cost = sum(cost_array[node] for node in seedSet)
+
+        print(f"Seed selezionati: {len(seedSet)}")
+        print(f"Budget disponibile: {budget}")
+        print(f"Costo effettivo: {actual_cost}")
+        print(f"Budget rispettato: {actual_cost <= budget}")
+
 
         active_nodes = algorithms.majority_cascade(adjacency_list, seedSet)
         activated_nodes_for_budget[budget] = active_nodes
@@ -271,12 +267,17 @@ def cascade(cost_function=None, algorithm_strategy=None):
                 removed_vertex,activated_nodes_for_budget_vertex)
 
     return adjacency_list,activated_nodes_for_budget
+
 def main():
     for cost in range(1, 3):
         activated_for_algs = {}
+        adjacency_list = build_adjacency_list()
+        costs = select_cost_function(adjacency_list, cost)
 
         for alg in range(1, 4):
             adjacency_list, activated_nodes_for_budget = cascade(
+                adjacency_list, 
+                costs, 
                 cost_function=cost,
                 algorithm_strategy=alg
             )
@@ -288,6 +289,8 @@ def main():
             cost_function_name = "Degree Cost"
 
         total_nodes = len(adjacency_list)
+        yaxis = len(adjacency_list) + 1000
+
         #Budget (keys) uguali per ogni alg
         budgets = list(activated_for_algs[1].keys())
 
@@ -314,14 +317,14 @@ def main():
             list(activated_for_algs[3].values()),
             marker='X',
             linestyle="--",
-            label="Algoritmo Custom"
+            label="Algoritmo CADS"
         )
 
         plt.xlabel("Budget k")
         plt.ylabel("Numero di nodi attivati")
         plt.title(f"Comparazione algoritmi, {cost_function_name}")
 
-        plt.ylim(0, total_nodes)
+        plt.ylim(0, yaxis)
         plt.legend()
         plt.grid(True)
 
